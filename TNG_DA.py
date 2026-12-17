@@ -94,7 +94,7 @@ def get_cluster_props(cluster_ind):
 
     ### Import the rockstar outputs for the FoF halo
 
-    rockstar_path = f'/projects/mccleary_group/habjan.e/TNG/Data/rockstar_output/tng_rockstar_output/matched_subhalo_members_{cluster_ind}.npy'
+    rockstar_path = f'/projects/mccleary_group/habjan.e/TNG/Data/rockstar_output/TNG300-1_rockstar_output/matched_subhalo_members_{cluster_ind}.npy'
     cl_sub_groups = np.load(rockstar_path)
     groups = cl_sub_groups[bright_ind]
     
@@ -1171,7 +1171,8 @@ def fragmentation_per_rockstar_subhalo(
     include_rs_bg: bool,
     include_ds_bg: bool,
     bg_label: int = -1,
-) -> tuple[np.ndarray, np.ndarray]:
+    return_counts: bool = False,
+) -> tuple[np.ndarray, ...]:
     """
     Compute f_a^frag for each real ROCKSTAR subhalo a.
 
@@ -1192,6 +1193,8 @@ def fragmentation_per_rockstar_subhalo(
     -------
     f_frag : (K,) fragmentation fractions (one per real ROCKSTAR subhalo)
     rs_ids : (K,) ROCKSTAR label ids aligned with f_frag (bg_label excluded)
+    max_b_Mab : (K,) best overlaps max_b M_ab aligned with f_frag; only
+                returned when return_counts=True
     """
     rs_f, ds_f = _apply_background_policy(
         rs_labels, ds_labels,
@@ -1201,11 +1204,13 @@ def fragmentation_per_rockstar_subhalo(
     )
 
     if rs_f.size == 0:
-        return np.array([], dtype=float), np.array([], dtype=np.int64)
+        empty = (np.array([], dtype=float), np.array([], dtype=np.int64))
+        return empty + (np.array([], dtype=np.int64),) if return_counts else empty
 
     rs_ids_all = np.unique(rs_f)
     rs_ids = rs_ids_all[rs_ids_all != bg_label]
     f = np.full(rs_ids.shape, np.nan, dtype=float)
+    max_b_Mab = np.zeros(rs_ids.shape, dtype=np.int64)
 
     for i, a in enumerate(rs_ids):
         m = (rs_f == a)
@@ -1218,7 +1223,10 @@ def fragmentation_per_rockstar_subhalo(
         real = uniq != bg_label
         best = int(cnt[real].max()) if real.any() else 0
         f[i] = 1.0 - best / N_a
+        max_b_Mab[i] = best
 
+    if return_counts:
+        return f, rs_ids, max_b_Mab
     return f, rs_ids
 
 def merging_per_ds_group(
@@ -1228,7 +1236,8 @@ def merging_per_ds_group(
     include_rs_bg: bool,
     include_ds_bg: bool,
     bg_label: int = -1,
-) -> tuple[np.ndarray, np.ndarray]:
+    return_counts: bool = False,
+) -> tuple[np.ndarray, ...]:
     """
     Compute f_b^merge for each real DS+ group b.
 
@@ -1250,6 +1259,8 @@ def merging_per_ds_group(
     -------
     f_merge : (G,) merging fractions (one per real DS+ group)
     ds_ids  : (G,) DS+ label ids aligned with f_merge (bg_label excluded)
+    max_a_Mab : (G,) dominant overlaps max_a M_ab aligned with f_merge; only
+                returned when return_counts=True
     """
     rs_f, ds_f = _apply_background_policy(
         rs_labels, ds_labels,
@@ -1259,11 +1270,13 @@ def merging_per_ds_group(
     )
 
     if ds_f.size == 0:
-        return np.array([], dtype=float), np.array([], dtype=np.int64)
+        empty = (np.array([], dtype=float), np.array([], dtype=np.int64))
+        return empty + (np.array([], dtype=np.int64),) if return_counts else empty
 
     ds_ids_all = np.unique(ds_f)
     ds_ids = ds_ids_all[ds_ids_all != bg_label]
     f = np.full(ds_ids.shape, np.nan, dtype=float)
+    max_a_Mab = np.zeros(ds_ids.shape, dtype=np.int64)
 
     for j, b in enumerate(ds_ids):
         m = (ds_f == b)
@@ -1275,7 +1288,10 @@ def merging_per_ds_group(
         real = uniq != bg_label
         dom = int(cnt[real].max()) if real.any() else 0
         f[j] = 1.0 - dom / Nhat_b
+        max_a_Mab[j] = dom
 
+    if return_counts:
+        return f, ds_ids, max_a_Mab
     return f, ds_ids
 
 def evaluate_dsplus_runs(

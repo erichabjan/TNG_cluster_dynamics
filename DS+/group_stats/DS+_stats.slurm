@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=DS+_virial_cluster
+#SBATCH --job-name=DS+_stats
 #SBATCH --output=/home/habjan.e/TNG/Sandbox_notebooks/DS+_slurm_logs/DS+_stats_%j.log
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
@@ -17,4 +17,4 @@ conda activate cl_dyn
 
 cd /projects/mccleary_group/habjan.e/TNG/Data
 
-srun --cpu-bind=cores python3 /home/habjan.e/TNG/TNG_cluster_dynamics/DS+/DS+_stats.py
+srun --cpu-bind=cores python3 /home/habjan.e/TNG/TNG_cluster_dynamics/DS+/group_stats/DS+_stats.py
